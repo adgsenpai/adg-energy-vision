@@ -58,3 +58,4 @@ footer{text-align:center;color:var(--ink3);padding:32px 0 0;font-size:13.5px}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}.login form{width:min(380px,100%)}.login h1{font-size:24px;margin:16px 0 2px}.login .btn{width:100%;justify-content:center;margin-top:20px}
 @media(max-width:1000px){.s3,.s4{grid-column:span 6}.s5,.s6,.s7,.s8{grid-column:span 12}}
 @media(max-width:640px){.wrap{padding:0 12px 32px}.s3,.s4{grid-column:span 12}.grid{gap:12px}.card{padding:16px}header .long{display:none}header{gap:8px}header nav{gap:6px}header .btn{padding:8px 10px}.proj{grid-template-columns:1fr 1fr}.tiles.card{grid-template-columns:1fr 1fr;padding:0}header h1{white-space:nowrap}.tiles b{font-size:21px}.lcd{padding:14px}.chart,.chart.tall{height:230px}.heat{grid-template-columns:42px repeat(24,minmax(0,1fr));gap:1px}}
+[hidden]{display:none!important}

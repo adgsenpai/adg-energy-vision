@@ -24,10 +24,11 @@ from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from . import stats
 from .db import DB
+from .live import Live
 from .tracker import Tracker
 from .vision import MeterReader, ReadError
 
@@ -63,7 +64,8 @@ class Service:
         self.url, self.token = env.get("CAMERA_URL", ""), env.get("CAMERA_TOKEN", "")
         self.demo = env.get("DEMO") == "1"
         self.reader, self.status, self.cache = None, {}, (0, None)
-        self.lock, self.stop = threading.Lock(), threading.Event()
+        self.lock, self.stop, self.wake = threading.Lock(), threading.Event(), threading.Event()
+        self.unsure = 0  # refused readings in a row
         self.last_error = ""
         self.started = time.time()
 
@@ -122,6 +124,7 @@ class Service:
             (self.data / "crop.jpg").write_bytes(r["crop"])
             kind = self.tracker.add(r["kwh"], r["confidence"], name if changed else None, now)
             log.info("read %s kWh, confidence %.2f, %s", r["text"], r["confidence"], kind)
+            self.unsure = self.unsure + 1 if kind == "rejected" else 0
         except (ReadError, OSError) as e:
             log.warning("not read: %s", e)
             self.last_error = str(e)
@@ -199,6 +202,10 @@ class Service:
         for old in sorted(folder.glob("energy-*.db"))[:-14]:
             old.unlink()
 
+    def pause(self, took):
+        """Seconds until the next photo. An unsure reading gets up to 3 quick new photos."""
+        return 5 if 1 <= self.unsure <= 3 else max(5, self.db.settings()["poll_s"] - took)
+
     def loop(self):
         cleaned = 0
         while not self.stop.is_set():
@@ -210,7 +217,8 @@ class Service:
                         cleaned = t
                 except Exception:
                     log.exception("%s failed", job.__name__)
-            self.stop.wait(max(5, self.db.settings()["poll_s"] - (time.time() - t)))
+            self.wake.wait(self.pause(time.time() - t))
+            self.wake.clear()
 
     def summary(self):
         at, val = self.cache
@@ -247,6 +255,7 @@ class Limiter:
 def create_app(data=None, env=None, run_loop=True):
     env = dict(os.environ if env is None else env)
     svc = Service(Path(data or env.get("DATA_DIR", "data")), env)
+    video = Live(svc.url, svc.headers())
     limiter, secure = Limiter(), env.get("INSECURE_COOKIE") != "1"
 
     @asynccontextmanager
@@ -257,6 +266,8 @@ def create_app(data=None, env=None, run_loop=True):
             th.start()
         yield
         svc.stop.set()
+        svc.wake.set()
+        await video.close()
         if th:
             await asyncio.to_thread(th.join, 5)
 
@@ -307,6 +318,13 @@ def create_app(data=None, env=None, run_loop=True):
     @app.get("/login")
     def login_page(request: Request):
         return RedirectResponse("/", 303) if signed_in(request) else FileResponse(WEB / "login.html")
+
+    @app.api_route("/download/energy-vision.apk", methods=["GET", "HEAD"])
+    def apk():
+        f = svc.data / "energy-vision.apk"
+        if not f.is_file():
+            raise HTTPException(404, "no app here")
+        return FileResponse(f, media_type="application/vnd.android.package-archive", filename="energy-vision.apk")
 
     @app.get("/static/{name}")
     def static(name: str):
@@ -396,7 +414,9 @@ def create_app(data=None, env=None, run_loop=True):
     @app.post("/api/photo", dependencies=[Depends(writer)])
     def take_photo():
         try:
-            return Response(svc.photograph()[0], media_type="image/jpeg")
+            photo = svc.photograph()[0]
+            svc.wake.set()  # read the meter again now
+            return Response(photo, media_type="image/jpeg")
         except (httpx.HTTPError, OSError):
             raise HTTPException(503, "The camera did not answer.") from None
 
@@ -408,18 +428,11 @@ def create_app(data=None, env=None, run_loop=True):
         return FileResponse(f, media_type="image/jpeg")
 
     @app.get("/api/live", dependencies=[Depends(writer)])
-    async def live():
-        async def frames():
-            end = time.time() + 120  # video uses a lot of the phone's Wi-Fi
-            try:
-                async with httpx.AsyncClient(headers=svc.headers(), timeout=httpx.Timeout(20, connect=10)) as c, c.stream("GET", svc.url + "/stream") as r:
-                    async for b in r.aiter_raw():
-                        yield b
-                        if time.time() > end:
-                            return
-            except httpx.HTTPError:
-                return
-        return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
+    async def live(after: int = -1):
+        got = await video.next(after)
+        if not got:
+            raise HTTPException(503, "The camera did not answer.")
+        return Response(got[1], media_type="image/jpeg", headers={"X-Frame": str(got[0])})
 
     @app.get("/api/export.csv", dependencies=[Depends(user)])
     def export():

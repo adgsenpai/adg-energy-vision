@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADG Energy Vision</title>
 <link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css"><meta name="theme-color" content="#0c0f12"></head><body><div class="wrap">
 <header><img src="/static/icon.svg" alt=""><div><h1>ADG Energy Vision</h1><div class="state"><i class="dot" id="dot"></i><span id="state">Connecting…</span></div></div>
-<nav><a class="btn" href="#alerts">Alerts <b id="unseen"></b></a><button class="btn" id="open-settings">Settings</button><button class="btn long" id="logout">Sign out</button></nav></header>
+<nav><a class="btn long apk" href="/download/energy-vision.apk" hidden>Get the app</a><a class="btn" href="#alerts">Alerts <b id="unseen"></b></a><button class="btn" id="open-settings">Settings</button><button class="btn long" id="logout">Sign out</button></nav></header>
 <div id="banner" role="alert"></div>
 <main class="grid">
 <section class="card s7"><div class="head"><div><h2>Electricity left</h2><div class="sub" id="read-at"></div></div></div>
@@ -23,9 +23,9 @@
 <section class="card s7" id="alerts"><div class="head"><div><h2>Alerts</h2><div class="sub">Newest first</div></div><div class="row" style="margin:0"><button class="btn" id="seen">Mark all read</button></div></div><div class="scroll" id="events" style="max-height:480px"></div></section>
 <section class="card s5"><div class="head"><h2>Top-ups</h2></div><div class="scroll" id="topups"></div><div class="row"><a class="btn" href="/api/export.csv">Download CSV</a></div></section>
 <section class="card s12"><div class="head"><div><h2>Camera phone</h2><div class="sub" id="cam-sub"></div></div></div><div class="facts" id="facts"></div><div class="grid"><div class="s4"><div class="sub">Battery temperature, °C</div><div class="chart small"><canvas id="c-temp"></canvas></div></div><div class="s4"><div class="sub">Wi-Fi signal, dBm (closer to 0 is better)</div><div class="chart small"><canvas id="c-rssi"></canvas></div></div><div class="s4"><div class="sub">Seconds per photo</div><div class="chart small"><canvas id="c-sec"></canvas></div></div></div></section>
-</main><footer>Made with love by ADGSTUDIOS</footer></div>
+</main><footer><p class="apk" hidden><a href="/download/energy-vision.apk">Download the Android app</a> to get notifications on your phone.</p>Made with love by ADGSTUDIOS</footer></div>
 <dialog id="settings"><form method="dialog"><h2>Settings</h2>
 <label>Top up below (kWh)<input name="warn_kwh" type="number" step="any" required></label><label>Emergency below (kWh)<input name="emergency_kwh" type="number" step="any" required></label><label>Critical below (kWh)<input name="critical_kwh" type="number" step="any" required></label>
 <label>Price per kWh in rand (0 hides costs)<input name="tariff" type="number" step="any" required></label><label>Phone too hot at (°C)<input name="hot_c" type="number" step="any" required></label><label>Seconds between photos<input name="poll_s" type="number" step="any" required></label>
 <p class="err" role="alert"></p><div class="row"><button class="btn main" value="save">Save</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn" type="button" id="test">Send test alert</button><button class="btn" type="button" id="logout2">Sign out</button></div></form></dialog>
-<script src="/static/chart.js"></script><script src="/static/app.js"></script></body></html>
+<script src="/static/chart.js"></script><script src="/static/app.js"></script><script src="/static/apk.js"></script></body></html>

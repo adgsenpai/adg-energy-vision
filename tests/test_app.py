@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from server.app import create_app, hash_password
 from server.demo import fake_photo, write_calibration
+from server.live import take_frames
 
 H = {"X-EnergyVision": "1"}
 LOGIN = {"username": "tester", "password": "test-only-password"}
@@ -101,3 +102,29 @@ def test_email_goes_once_to_each_person(app, monkeypatch):
     svc.email()
     svc.email()
     assert sent == [("a@example.com", "Must top up"), ("b@example.com", "Must top up")]
+
+
+def test_unsure_reading_gets_quick_new_photos(app):
+    svc = app.state.svc
+    assert svc.pause(2) == 28
+    for svc.unsure in (1, 2, 3):
+        assert svc.pause(2) == 5
+    svc.unsure = 4  # still unclear: back to the normal pace, to spare the phone
+    assert svc.pause(2) == 28
+
+
+def test_live_keeps_only_the_newest_frame():
+    part = lambda b: b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n%s\r\n" % (len(b), b)
+    buf = bytearray(part(b"one") + part(b"two\r\n\r\nx") + part(b"three")[:-4])
+    assert take_frames(buf) == b"two\r\n\r\nx"
+    buf += b"ee\r\n"
+    assert take_frames(buf) == b"three"
+    with pytest.raises(ValueError):
+        take_frames(bytearray(b"--frame\r\nContent-Length: 99999999\r\n\r\n"))
+
+
+def test_app_download(app, client):
+    assert client.head("/download/energy-vision.apk").status_code == 404
+    (app.state.svc.data / "energy-vision.apk").write_bytes(b"PK")
+    r = client.get("/download/energy-vision.apk")
+    assert r.content == b"PK" and r.headers["content-type"] == "application/vnd.android.package-archive"

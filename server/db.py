@@ -27,7 +27,7 @@ DEFAULTS = {
     "warn_kwh": 200.0, "emergency_kwh": 100.0, "critical_kwh": 50.0,
     "tariff": 0.0,             # rand per kWh; 0 hides money
     "max_kw": 15.0,            # a faster fall than this needs confirming
-    "min_confidence": 0.6, "offline_min": 15.0, "hot_c": 45.0, "poll_s": 60.0,
+    "min_confidence": 0.6, "offline_min": 15.0, "hot_c": 45.0, "poll_s": 30.0,
 }
 LIMITS = {
     "warn_kwh": (0, 100000), "emergency_kwh": (0, 100000), "critical_kwh": (0, 100000), "tariff": (0, 100),

@@ -115,12 +115,17 @@ async function refresh(){try{S=await(await api('/api/summary')).json();draw();ph
 $('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;hoursShown=+b.dataset.h;document.querySelectorAll('#range button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S?.balance!=null)drawHours()};
 for(const[b,d]of[['#day-prev',-1],['#day-next',1]])$(b).onclick=()=>{const l=S.days.map(x=>x.day);picked=l[l.indexOf(picked)+d];drawDay()};
 $('#seen').onclick=async()=>{await api('/api/events/seen',{method:'POST'});refresh()};
-$('#snap').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Taking photo…';try{const r=await api('/api/photo',{method:'POST'});if(live)stop();$('#photo').src=URL.createObjectURL(await r.blob());b.textContent='Take photo now'}catch(x){b.textContent=x.message}b.disabled=false};
-let timer;function stop(){clearTimeout(timer);live=false;$('#live').textContent='Live video';photo(true)}
-$('#live').onclick=()=>{if(live)return stop();live=true;$('#live').textContent='Stop video';$('#photo').src='/api/live?t='+Date.now();timer=setTimeout(stop,120000)};
+$('#snap').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Taking photo…';try{const r=await api('/api/photo',{method:'POST'});if(live)stop();$('#photo').src=URL.createObjectURL(await r.blob());b.textContent='Take photo now';setTimeout(refresh,6000)}catch(x){b.textContent=x.message}b.disabled=false};
+let run=0;function stop(msg){run++;live=false;$('#live').textContent=msg||'Live video';photo(true)}
+// Ask for the newest frame only after the last one is on screen, so the video never falls behind.
+async function play(){const me=++run,end=Date.now()+120000,img=$('#photo');let after=-1,old;live=true;$('#live').textContent='Connecting…';
+  try{while(run===me&&Date.now()<end&&!document.hidden){const r=await api('/api/live?after='+after);after=r.headers.get('X-Frame');const u=URL.createObjectURL(await r.blob());if(run!==me){URL.revokeObjectURL(u);break}
+      img.src=u;await img.decode().catch(()=>{});if(old)URL.revokeObjectURL(old);old=u;$('#live').textContent='Stop video'}
+    if(run===me)stop()}catch(e){if(run===me)stop('Video stopped. Try again')}finally{if(old)setTimeout(()=>URL.revokeObjectURL(old),1000)}}
+$('#live').onclick=()=>live?stop():play();
 const dlg=$('#settings'),form=dlg.querySelector('form');
 $('#open-settings').onclick=()=>{if(!S)return;form.querySelector('.err').textContent='';for(const i of form.querySelectorAll('input'))i.value=S.settings[i.name];dlg.showModal()};
 form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;e.preventDefault();const o={};for(const i of form.querySelectorAll('input'))o[i.name]=+i.value;try{await api('/api/settings',{method:'POST',body:JSON.stringify(o)});dlg.close();refresh()}catch(x){form.querySelector('.err').textContent=x.message}};
 $('#test').onclick=async()=>{try{await api('/api/test-alert',{method:'POST'});dlg.close();refresh()}catch(x){form.querySelector('.err').textContent=x.message}};
 $('#logout').onclick=$('#logout2').onclick=async()=>{await api('/api/logout',{method:'POST'});location.replace('/login')};
-lcd(null);refresh();setInterval(()=>{if(!document.hidden)refresh()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+lcd(null);refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});

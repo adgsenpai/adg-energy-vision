@@ -9,7 +9,7 @@ shows usage per hour, and warns you before the power runs out. No meter API and 
 
 ## What it does
 
-- Reads the balance once a minute and keeps the history in SQLite.
+- Reads the balance every 30 seconds and keeps the history in SQLite.
 - Shows usage per hour, per day and per weekday, a heat map, a daily view, demand in kW and a forecast.
 - Warns at 200, 100 and 50 kWh (you can change these) by email and in the Android app.
 - Learns what is normal for each hour and warns when you use far more.
@@ -47,7 +47,7 @@ docker compose up -d
 
 The dashboard listens on `127.0.0.1:8098`. Put HTTPS in front of it, for example a Cloudflare Tunnel.
 
-**3. Phone app with notifications.** `SERVER_URL=https://energy.example.com viewer/build.sh`
+**3. Phone app with notifications.** `SERVER_URL=https://energy.example.com viewer/build.sh`. Copy the APK to `data/energy-vision.apk` and the sign-in page offers it for download.
 
 **Just looking?** `pip install -r requirements.txt && DEMO=1 python -m server`, then open http://127.0.0.1:8000.
 

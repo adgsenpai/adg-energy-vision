@@ -14,6 +14,9 @@
 A small fall is accepted at once if it is possible at the maximum power (15 kW by default). Anything else (a rise, a big fall, the first reading)
 must be seen in three photos in a row. A rise of at least 1 kWh is a top-up. A big fall is reported with "cause not known".
 
+A reading the server is not sure about is refused, and up to three new photos follow 5 seconds apart. A looser confidence formula was tried instead
+and dropped: on synthetic damaged digits it accepted 13% more correct readings, but almost twice as many wrong ones.
+
 When the meter cannot be seen, for example while someone loads electricity, that is logged quietly. A reminder follows after 45 minutes.
 
 ## Usage and demand (`server/stats.py`, `server/model.py`)
