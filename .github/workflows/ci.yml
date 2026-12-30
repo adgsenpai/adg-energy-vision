@@ -11,7 +11,9 @@ jobs:
       - run: pip install -r requirements.txt pytest pypdf ruff pip-audit
       - run: ruff check server tests --ignore TRY004
       - run: pytest -q   # synthetic meter pictures; real-meter results are in docs/test-results.md
-      - run: pip-audit -r requirements.txt
+      # CVE-2026-137940 (Pillow, needed by reportlab) crashes ImageMath on a crafted TIFF. We never open pictures with Pillow,
+      # and no fixed version exists yet (30 December 2026). Remove this exception when one does.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
   docker:
     runs-on: ubuntu-latest
     steps:
