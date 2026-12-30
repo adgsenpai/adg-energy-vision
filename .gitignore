@@ -1,0 +1,9 @@
+private/
+build/
+out/
+*.keystore
+*.jks
+.env
+*.apk
+*.db
+__pycache__/

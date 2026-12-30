@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Energy Vision Camera</title>
+<style>
+body{margin:0;background:#0b1220;color:#e5ecf6;font:15px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:19px}img{width:100%;background:#000;border-radius:8px}section{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:end}
+button,a.b,select,input{background:#1b2740;color:inherit;border:1px solid #33456a;border-radius:6px;padding:8px 12px;font:inherit;text-decoration:none}
+input{width:64px}label{display:grid;gap:4px;font-size:13px}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}dt{color:#93a4c0}dd{margin:0}
+</style><main><h1>ADG Energy Vision Camera</h1><img id="v" src="/stream" alt="Live video">
+<section><button id="cap">Take photo</button><a class="b" id="dl" download="meter.jpg" hidden>Download photo</a>
+<button data-p="/flash/on" class="t" hidden>Torch on</button><button data-p="/flash/off" class="t" hidden>Torch off</button>
+<button data-p="/camera/restart">Restart camera</button></section>
+<section><label>Resolution<select id="res"></select></label><label>FPS<input id="fps" type="number" min="1" max="15"></label>
+<label>JPEG quality<input id="quality" type="number" min="20" max="95"></label><label>Exposure<input id="exposure" type="number"></label>
+<label>Photo rotation<select id="rotation"><option>0<option>90<option>180<option>270</select></label><button id="save">Save</button></section>
+<p id="msg" role="status"></p><dl id="s"></dl><p>Made with love by ADGSTUDIOS</p></main>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
+const live=()=>$('v').src='/stream?'+Date.now();
+async function call(p,o){const r=await fetch(p,o);if(!r.ok)throw Error((await r.json()).error);return r}
+const post=(p,b)=>call(p,{method:'POST',headers:{'X-EnergyVision':'1'},body:b?JSON.stringify(b):undefined});
+const run=f=>async()=>{try{say('Working…');await f();say('Done')}catch(e){say('Failed: '+e.message)}};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=run(async()=>{await post(b.dataset.p);if(b.dataset.p.includes('restart'))setTimeout(live,2000)}));
+let url;$('cap').onclick=run(async()=>{const b=await(await call('/snapshot')).blob();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('v').src=url;$('dl').href=url;$('dl').hidden=false;setTimeout(live,5000)});
+$('save').onclick=run(async()=>{const[w,h]=$('res').value.split('x');await post('/config',{width:+w,height:+h,fps:+$('fps').value,quality:+$('quality').value,exposure:+$('exposure').value,rotation:+$('rotation').value});setTimeout(live,2000)});
+async function status(){try{const s=await(await call('/status')).json();const rows={Camera:s.camera.state,Battery:s.battery.percent+'%'+(s.battery.charging?' (charging)':''),Temperature:s.battery.temperature_c+' °C ('+s.thermal+')','IP address':s.wifi.ip||'not connected','Wi-Fi signal':s.wifi.rssi+' dBm',Uptime:Math.floor(s.uptime_s/60)+' min',Memory:Math.round(s.memory_kb/1024)+' MB','Camera restarts':s.camera.restarts};
+$('s').replaceChildren(...Object.entries(rows).flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return[a,b]}))}catch(e){say('Status unavailable: '+e.message)}}
+(async()=>{const c=await(await call('/capabilities')).json(),g=await(await call('/config')).json();for(const z of c.preview_sizes||[])$('res').add(new Option(z));$('res').value=g.width+'x'+g.height;for(const k of['fps','quality','exposure','rotation'])$(k).value=g[k];document.querySelectorAll('.t').forEach(b=>b.hidden=!c.torch)})();
+status();setInterval(status,5000);
+</script></html>
