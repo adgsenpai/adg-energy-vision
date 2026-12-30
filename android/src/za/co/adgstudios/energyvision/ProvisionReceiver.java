@@ -9,6 +9,10 @@ import android.net.wifi.WifiManager;
 /** Sets the API token and, optionally, joins a WPA2 network over adb (see scripts/provision.sh). */
 public class ProvisionReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
+        // Recovery test: dies like a real crash. Only adb can send this.
+        if (i.getBooleanExtra("crash", false)) { android.os.Process.killProcess(android.os.Process.myPid()); return; }
+        // Recovery test: the service must turn Wi-Fi back on. adb's own svc command is killed on this phone.
+        if (i.getBooleanExtra("wifi_off", false)) { ((WifiManager) c.getSystemService(Context.WIFI_SERVICE)).setWifiEnabled(false); return; }
         boolean ok = new Config(c).setToken(i.getStringExtra("token"));
         String ssid = i.getStringExtra("ssid"), psk = i.getStringExtra("psk");
         if (ssid != null && psk != null) ok &= join((WifiManager) c.getSystemService(Context.WIFI_SERVICE), ssid, psk, i.getStringExtra("bssid"));

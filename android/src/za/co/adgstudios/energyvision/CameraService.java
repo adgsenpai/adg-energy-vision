@@ -140,7 +140,7 @@ public class CameraService extends Service {
         WifiInfo w = wifi.getConnectionInfo();
         String ip = wifiIp(this);
         return new JSONObject()
-                .put("version", "0.1.0").put("uptime_s", (SystemClock.elapsedRealtime() - started) / 1000)
+                .put("version", "0.1.1").put("uptime_s", (SystemClock.elapsedRealtime() - started) / 1000)
                 .put("device_uptime_s", SystemClock.elapsedRealtime() / 1000).put("clock_ms", System.currentTimeMillis())
                 .put("camera", engine.status())
                 .put("battery", new JSONObject().put("percent", b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1))

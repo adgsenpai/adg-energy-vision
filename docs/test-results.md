@@ -39,4 +39,16 @@ One full-size photo every 15 seconds, each fully decoded.
 
 The first 15 minutes also count as the 15-minute test.
 
-Not finished yet: 24-hour run, router restart, process crash, overheating shutdown, and why video runs at about 2 to 3 frames per second instead of 5.
+## Version 0.1.1: video rate and recovery (30 December 2026)
+
+| Test | Result |
+|---|---|
+| Video rate, set to 5 per second | 4.15 before the fix, 4.99 after |
+| App process killed, 3 times in a row | Back by itself in 4.4, 2.5 and 4.0 s, with a good photo each time |
+| Wi-Fi turned off on the phone | App turned it back on; reachable again after 131 s (it waits 2 minutes first) |
+
+- Video was slow because the app skipped frames when the sensor's rate was not a multiple of the chosen rate. The sensor slows down in dim light (8.3 per second here), so a dark scene can still be slower than the setting. `/status` now reports `camera_fps`.
+- The phone stayed on a distant access point (-85 dBm) while a near one was available (-36 dBm). Turning Wi-Fi off and on moved it to the near one (-42 dBm). The app does not fix this by itself yet.
+- `svc wifi disable` is killed on this phone, so the test uses an adb-only option in `ProvisionReceiver`.
+
+Not finished yet: 24-hour run (started 30 December 2026), real router restart and overheating shutdown.

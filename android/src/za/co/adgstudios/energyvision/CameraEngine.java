@@ -36,13 +36,14 @@ final class CameraEngine implements Camera.PreviewCallback, Camera.ErrorCallback
     private Camera camera;
     private SurfaceTexture texture;
     private int width, height, failures;
-    private long lastEncode, lastChange, openedAt, retryAt;
+    private long nextEncode, lastChange, openedAt, retryAt;
     private int lastHash;
     private byte[] jpeg;          // guarded by frameLock
     private long jpegSeq;         // guarded by frameLock
     private volatile long lastFrame, torchOffAt;
     private volatile boolean paused, capturing, torch;
     private volatile int restarts;
+    private volatile double cameraFps; // what the sensor delivers; falls in dim light
     private volatile String state = "starting", lastError = "";
     private volatile JSONObject capabilities = new JSONObject();
 
@@ -155,10 +156,13 @@ final class CameraEngine implements Camera.PreviewCallback, Camera.ErrorCallback
     @Override public void onPreviewFrame(byte[] data, Camera c) {
         if (data == null || c != camera) return;
         long now = SystemClock.elapsedRealtime();
+        long gap = now - lastFrame;
+        if (gap > 0 && gap < 2000) cameraFps = cameraFps == 0 ? 1000.0 / gap : cameraFps * .9 + 100.0 / gap;
         lastFrame = now;
         int interval = 1000 / config.get("fps");
-        if (now - lastEncode >= interval - 10) {
-            lastEncode = now;
+        if (now >= nextEncode) {
+            // Keep to a schedule, so the average is right when the sensor's rate is not a multiple of ours.
+            nextEncode = Math.max(nextEncode + interval, now - interval);
             int h = 1;
             for (int i = 0; i < width * height; i += 97) h = 31 * h + data[i];
             if (h != lastHash) { lastHash = h; lastChange = now; }
@@ -242,7 +246,7 @@ final class CameraEngine implements Camera.PreviewCallback, Camera.ErrorCallback
     JSONObject status() throws JSONException {
         return new JSONObject().put("state", state).put("width", width).put("height", height)
                 .put("last_frame_age_ms", lastFrame == 0 ? -1 : SystemClock.elapsedRealtime() - lastFrame)
-                .put("restarts", restarts).put("torch", torch).put("viewers", viewers.get()).put("last_error", lastError);
+                .put("camera_fps", Math.round(cameraFps * 10) / 10.0).put("restarts", restarts).put("torch", torch).put("viewers", viewers.get()).put("last_error", lastError);
     }
 
     private static JSONObject describe(Camera.Parameters p) throws JSONException {
