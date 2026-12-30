@@ -59,3 +59,5 @@ footer{text-align:center;color:var(--ink3);padding:32px 0 0;font-size:13.5px}
 @media(max-width:1000px){.s3,.s4{grid-column:span 6}.s5,.s6,.s7,.s8{grid-column:span 12}}
 @media(max-width:640px){.wrap{padding:0 12px 32px}.s3,.s4{grid-column:span 12}.grid{gap:12px}.card{padding:16px}header .long{display:none}header{gap:8px}header nav{gap:6px}header .btn{padding:8px 10px}.proj{grid-template-columns:1fr 1fr}.tiles.card{grid-template-columns:1fr 1fr;padding:0}header h1{white-space:nowrap}.tiles b{font-size:21px}.lcd{padding:14px}.chart,.chart.tall{height:230px}.heat{grid-template-columns:42px repeat(24,minmax(0,1fr));gap:1px}}
 [hidden]{display:none!important}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;margin-top:16px}.rate .big{grid-column:1/-1}.rate span{display:block;color:var(--ink2);font-size:13px}.rate b{font-size:18px;font-weight:650}.rate .big b{font-size:30px;line-height:1.25;color:#ffc83d}.rate small{display:block;color:var(--ink2)}
+label.tick{display:flex;align-items:center;gap:10px}label.tick input{width:20px;height:20px;margin:0}

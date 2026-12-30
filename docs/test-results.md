@@ -64,11 +64,13 @@ The phone was placed in front of a Landis+Gyr prepaid meter. It was too close fo
 | Real digits against empty cells | Correlation 0.74 or more against 0.29 or less |
 | Wi-Fi at the meter | -92 dBm, very weak; photos took 1 to 14 s |
 
-This is a small sample from one meter and one evening. The digits 3, 6, 7 and 8 have only been tested on synthetic pictures. No real top-up has been seen yet.
+This is a small sample from one meter and one evening. Later that evening 8 and 7 were read correctly too; 8 had the lowest confidence (0.56 to 0.77) and some photos of it were refused and retaken. The digits 3 and 6 have only been tested on synthetic pictures. No real top-up has been seen yet.
 
 ## Server and Android app
 
-- 37 automatic tests pass, including synthetic pictures that are moved, rotated, scaled, darker, noisier and more blurred.
+- 45 automatic tests pass, including synthetic pictures that are moved, rotated, scaled, darker, noisier and more blurred.
+- Daily, weekly and monthly PDFs were checked by eye with made-up data and by test with known use.
+- Live video from the real camera in a desktop browser: 4.7 pictures a second.
 - Alert emails were accepted by the receiving mail servers for all recipients.
 - On an Android 14 emulator the app signed in, and showed a critical and a high-use notification while in the background. Not yet tested on a real phone.
 - The forecast and high-use models have only been tested on made-up data. They start when there is enough real history.

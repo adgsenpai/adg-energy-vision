@@ -26,7 +26,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from . import stats
+from . import report, stats
 from .db import DB
 from .live import Live
 from .tracker import Tracker
@@ -53,13 +53,18 @@ def check_password(password, stored):
     return hmac.compare_digest(hash_password(password, salt), stored)
 
 
-def email_html(e, when, url):
+def email_html(e, when, url, rows=()):
     """Tables with padding on every cell: email apps often drop margins and inline-block, which makes lines overlap."""
-    colour = {"good": "#0a7d1b", "warning": "#9a6700", "emergency": "#b8501c", "critical": "#c02627"}.get(e["severity"], "#444444")
+    colour = {"good": "#0a7d1b", "warning": "#9a6700", "emergency": "#b8501c", "critical": "#c02627", "report": "#1757ac"}.get(e["severity"], "#444444")
     font = "font-family:Arial,Helvetica,sans-serif;"
     title, body, url = html.escape(e["title"]), html.escape(e["body"]), html.escape(url, quote=True)
     button = f"""<tr><td style="padding:0 24px 24px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td bgcolor="#ffc83d" style="padding:14px 24px;border-radius:8px;{font}font-size:16px;line-height:20px"><a href="{url}" style="color:#1b1500;text-decoration:none;font-weight:bold">Open the dashboard</a></td></tr></table></td></tr>""" if url else ""
+    facts = "".join(f"""<tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="padding:10px 0;border-top:1px solid #eeeeee;{font}font-size:15px;line-height:20px;color:#555555">{html.escape(k)}</td>
+<td align="right" style="padding:10px 0;border-top:1px solid #eeeeee;{font}font-size:15px;line-height:20px;font-weight:bold;color:#191919">{html.escape(v)}</td></tr></table></td></tr>""" for k, v in rows)
+    if facts:
+        facts += '<tr><td height="20" style="font-size:0;line-height:20px">&nbsp;</td></tr>'
     return f"""<!doctype html><html lang="en"><body style="margin:0;padding:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:16px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:520px;border:1px solid #dddddd;border-radius:12px;text-align:left">
@@ -67,7 +72,7 @@ def email_html(e, when, url):
 <tr><td style="padding:24px 24px 8px;{font}font-size:24px;line-height:32px;font-weight:bold;color:{colour}">{title}</td></tr>
 <tr><td style="padding:0 24px 8px;{font}font-size:16px;line-height:24px;color:#191919">{body}</td></tr>
 <tr><td style="padding:0 24px 24px;{font}font-size:14px;line-height:20px;color:#666666">{when}</td></tr>
-{button}
+{facts}{button}
 <tr><td style="padding:16px 24px;border-top:1px solid #eeeeee;{font}font-size:13px;line-height:20px;color:#767676">Made with love by ADGSTUDIOS</td></tr>
 </table></td></tr></table></body></html>"""
 
@@ -166,32 +171,56 @@ class Service:
         if not host or not people:
             return
         for e in self.db.all("SELECT * FROM events WHERE emailed=0 AND severity!='info' AND ts>? ORDER BY id LIMIT 5", time.time() - 86400):
-            key = f"mail_{e['id']}"
-            done = self.db.get(key, [])
             photo = self.photos / (e["photo_after"] or "none")
-            try:
-                for to in people:
-                    if to in done:
-                        continue
-                    self.send(host, to, e, photo if photo.is_file() else None)
-                    done.append(to)
-                    self.db.put(key, done)
-            except (OSError, smtplib.SMTPException) as x:
-                log.warning("email failed: %s", type(x).__name__)
+            if not self.deliver(host, people, f"mail_{e['id']}", e, [(photo.read_bytes(), "image", "jpeg", "meter.jpg")] if photo.is_file() else []):
                 return
             self.db.run("UPDATE events SET emailed=1 WHERE id=?", e["id"])
-            self.db.run("DELETE FROM kv WHERE k=?", key)
+            self.db.run("DELETE FROM kv WHERE k=?", f"mail_{e['id']}")
             log.info("emailed alert %s to %d people", e["id"], len(people))
+        self.reports(host, people)
 
-    def send(self, host, to, e, photo):
+    def deliver(self, host, people, key, e, files):
+        """Once to each person, also when a later one fails and it is tried again. Returns True when everybody has it."""
+        done = self.db.get(key, [])
+        try:
+            for to in people:
+                if to not in done:
+                    self.send(host, to, e, files)
+                    done.append(to)
+                    self.db.put(key, done)
+        except (OSError, smtplib.SMTPException) as x:
+            log.warning("email failed: %s", type(x).__name__)
+            return False
+        return True
+
+    def reports(self, host, people, now=None):
+        """Emails the last full day, week and month once each, at the chosen hour. A report more than 3 days late is skipped."""
+        now, s, tz = now or time.time(), self.db.settings(), ZoneInfo(self.tz)
+        for kind in report.KINDS:
+            start, end = report.period(kind, now, tz)
+            due, mark = end.replace(hour=int(s["report_hour"])).timestamp(), f"{start:%Y-%m-%d}"
+            if not s[kind + "_report"] or not due <= now < due + 3 * 86400 or self.db.get(f"report_{kind}") == mark:
+                continue
+            r = report.collect(self.db, self.tz, kind, 1, now)
+            if r:
+                e = {"severity": "report", "title": f"{kind.capitalize()} electricity report: {r['used']:.1f} kWh used", "ts": now, "rows": report.facts(r),
+                     "body": f"{r['title']}. {r['partial']} The charts are in the attached PDF."}
+                if not self.deliver(host, people, f"mail_{kind}_{mark}", e, [(report.pdf(r), "application", "pdf", f"electricity-{kind}-{mark}.pdf")]):
+                    continue
+                log.info("emailed %s report for %s to %d people", kind, mark, len(people))
+            self.db.put(f"report_{kind}", mark)
+            self.db.run("DELETE FROM kv WHERE k=?", f"mail_{kind}_{mark}")
+
+    def send(self, host, to, e, files):
         m = EmailMessage()
         m["Subject"], m["To"], m["From"] = e["title"], to, f"ADG Energy Vision <{self.env.get('SMTP_FROM', '')}>"
         m["Date"], m["Message-ID"] = formatdate(localtime=False), make_msgid(domain=self.env.get("SMTP_FROM", "x@localhost").split("@")[-1])
         url, when = self.env.get("PUBLIC_URL", ""), datetime.fromtimestamp(e["ts"], ZoneInfo(self.tz)).strftime("%a %d %b %Y, %H:%M")
-        m.set_content(f"{e['title']}\n\n{e['body']}\n\n{when}\n{url}\n\nMade with love by ADGSTUDIOS\n")
-        m.add_alternative(email_html(e, when, url), subtype="html")
-        if photo:
-            m.add_attachment(photo.read_bytes(), maintype="image", subtype="jpeg", filename="meter.jpg")
+        rows = e.get("rows", [])
+        m.set_content(f"{e['title']}\n\n{e['body']}\n\n{''.join(f'{k}: {v}' + chr(10) for k, v in rows)}\n{when}\n{url}\n\nMade with love by ADGSTUDIOS\n")
+        m.add_alternative(email_html(e, when, url, rows), subtype="html")
+        for data, kind, sub, name in files:
+            m.add_attachment(data, maintype=kind, subtype=sub, filename=name)
         with smtplib.SMTP(host, int(self.env.get("SMTP_PORT", "587")), timeout=20) as c:
             if self.env.get("SMTP_TLS") != "0":
                 c.starttls(context=ssl.create_default_context())
@@ -448,6 +477,16 @@ def create_app(data=None, env=None, run_loop=True):
         if not got:
             raise HTTPException(503, "The camera did not answer.")
         return Response(got[1], media_type="image/jpeg", headers={"X-Frame": str(got[0])})
+
+    @app.get("/api/report/{kind}.pdf", dependencies=[Depends(user)])
+    def report_pdf(kind: str, back: int = 0):
+        if kind not in report.KINDS or not 0 <= back <= 24:
+            raise HTTPException(404)
+        r = report.collect(svc.db, svc.tz, kind, back)
+        if not r:
+            raise HTTPException(404, "There are no readings for that time yet.")
+        name = f"electricity-{kind}-{datetime.fromtimestamp(r['start'], r['tz']):%Y-%m-%d}.pdf"
+        return Response(report.pdf(r, svc.demo), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/api/export.csv", dependencies=[Depends(user)])
     def export():

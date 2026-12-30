@@ -68,8 +68,10 @@ function draw(){const s=S,b=s.balance;TZ=s.timezone;lcd(b);
   $('#conf').textContent=`Reading confidence ${Math.round(s.confidence*100)}%`;
   $('#until').textContent=s.eta.empty?`At this rate it runs out ${when(s.eta.empty)}, in about ${span(s.eta.empty-s.now)}.`:'Learning your usage. A forecast appears after about an hour.';
   $('#steps').replaceChildren(...[['warn','Top up',s.settings.warn_kwh],['emergency','Emergency',s.settings.emergency_kwh],['critical','Critical',s.settings.critical_kwh]].map(([k,t,v])=>{const d=el('div','',`${t} (${v} kWh)`);d.prepend(el('b','',b<v?'Reached':s.eta[k]?when(s.eta[k]):'–'));return d}));
+  const per=(k,t,big)=>{const d=el('div',big?'big':'');d.append(el('span','',t),el('b','',k==null?'–':n(k,2)+(big?' kWh per hour':' kWh')));if(big&&k!=null&&rand(k))d.append(el('small','',rand(k)+' per hour'));return d};
+  $('#rate').replaceChildren(per(s.power_kw,'Using now',1),per(s.this_hour,'This hour so far'),per(s.last_hour,'Last hour'),per(s.avg_kw,'Average hour'));
   const diff=s.yesterday_same_time?Math.round((s.today/s.yesterday_same_time-1)*100):null,T=[
-    ['Using now',s.power_kw==null?'–':n(s.power_kw,2)+' kW','average since the last few steps'],['Today',n(s.today)+' kWh',rand(s.today)||(diff==null?'since midnight':`${diff>0?'+':''}${diff}% against yesterday`)],['Yesterday',n(s.yesterday)+' kWh',rand(s.yesterday)||'full day'],
+    ['Last 24 hours',n(s.last24)+' kWh',rand(s.last24)||'total'],['Today',n(s.today)+' kWh',rand(s.today)||(diff==null?'since midnight':`${diff>0?'+':''}${diff}% against yesterday`)],['Yesterday',n(s.yesterday)+' kWh',rand(s.yesterday)||'full day'],
     ['Last 7 days',n(s.last7)+' kWh',rand(s.last7)||'total'],['This month',n(s.month)+' kWh',rand(s.month)||`${n(s.added_month)} kWh topped up`],['Average day',n(s.avg_day)+' kWh',s.avg_day_estimated?'estimate so far':'full days only'],
     ['Overnight use',s.base_kw==null?'–':n(s.base_kw,2)+' kW','midnight to 05:00'],['Busiest hour',s.peak_hour?n(s.peak_hour.kwh,2)+' kWh':'–',s.peak_hour?when(s.peak_hour.ts):'']];
   $('#tiles').replaceChildren(...T.map(t=>{const d=el('div');d.append(el('span','',t[0]),el('b','',t[1]),el('small','',t[2]));return d}));
@@ -124,8 +126,10 @@ async function play(){const me=++run,end=Date.now()+120000,img=$('#photo');let a
     if(run===me)stop()}catch(e){if(run===me)stop('Video stopped. Try again')}finally{if(old)setTimeout(()=>URL.revokeObjectURL(old),1000)}}
 $('#live').onclick=()=>live?stop():play();
 const dlg=$('#settings'),form=dlg.querySelector('form');
-$('#open-settings').onclick=()=>{if(!S)return;form.querySelector('.err').textContent='';for(const i of form.querySelectorAll('input'))i.value=S.settings[i.name];dlg.showModal()};
-form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;e.preventDefault();const o={};for(const i of form.querySelectorAll('input'))o[i.name]=+i.value;try{await api('/api/settings',{method:'POST',body:JSON.stringify(o)});dlg.close();refresh()}catch(x){form.querySelector('.err').textContent=x.message}};
+$('#open-settings').onclick=()=>{if(!S)return;form.querySelector('.err').textContent='';for(const i of form.querySelectorAll('input'))if(i.type==='checkbox')i.checked=!!S.settings[i.name];else i.value=S.settings[i.name];dlg.showModal()};
+form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;e.preventDefault();const o={};for(const i of form.querySelectorAll('input'))o[i.name]=i.type==='checkbox'?+i.checked:+i.value;try{await api('/api/settings',{method:'POST',body:JSON.stringify(o)});dlg.close();refresh()}catch(x){form.querySelector('.err').textContent=x.message}};
 $('#test').onclick=async()=>{try{await api('/api/test-alert',{method:'POST'});dlg.close();refresh()}catch(x){form.querySelector('.err').textContent=x.message}};
 $('#logout').onclick=$('#logout2').onclick=async()=>{await api('/api/logout',{method:'POST'});location.replace('/login')};
 lcd(null);refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+// Fetch reports first, so "no readings yet" shows here instead of on an empty page. The Android app needs the plain link.
+if(!/; wv\)/.test(navigator.userAgent))for(const a of document.querySelectorAll('a[href^="/api/report/"]'))a.onclick=async e=>{e.preventDefault();const err=$('#rep-err');err.textContent='';try{const r=await api(a.getAttribute('href')),l=el('a');l.href=URL.createObjectURL(await r.blob());l.download=/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition'))?.[1]||'electricity.pdf';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),10000)}catch(x){err.textContent=x.message}};

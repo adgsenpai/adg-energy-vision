@@ -90,7 +90,7 @@ def test_email_goes_once_to_each_person(app, monkeypatch):
     svc, sent, fail = app.state.svc, [], ["b@example.com"]
     svc.env.update(SMTP_HOST="mail.invalid", ALERT_EMAIL="a@example.com, b@example.com")
 
-    def send(host, to, e, photo):
+    def send(host, to, e, files):
         if to in fail:
             raise OSError
         sent.append((to, e["title"]))

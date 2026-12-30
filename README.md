@@ -7,10 +7,13 @@ shows usage per hour, and warns you before the power runs out. No meter API and 
 
 *Screenshots use made-up data.*
 
+![Daily, weekly and monthly PDF reports](docs/img/report.png)
+
 ## What it does
 
 - Reads the balance every 30 seconds and keeps the history in SQLite.
 - Shows usage per hour, per day and per weekday, a heat map, a daily view, demand in kW and a forecast.
+- Shows what you use per hour right now, and emails daily, weekly and monthly reports with a PDF.
 - Warns at 200, 100 and 50 kWh (you can change these) by email and in the Android app.
 - Learns what is normal for each hour and warns when you use far more.
 - Detects top-ups, sudden falls, a hot or unplugged phone, and a camera that is offline or was moved.

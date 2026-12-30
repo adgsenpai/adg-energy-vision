@@ -14,6 +14,7 @@ import android.os.Environment;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
+import android.webkit.URLUtil;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -68,7 +69,7 @@ public class MainActivity extends Activity {
             DownloadManager.Request q = new DownloadManager.Request(Uri.parse(url));
             q.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url));
             q.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            q.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "energy-vision.csv");
+            q.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime));
             getSystemService(DownloadManager.class).enqueue(q);
             Toast.makeText(this, "Saving to Downloads", Toast.LENGTH_SHORT).show();
         });

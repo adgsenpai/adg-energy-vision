@@ -37,6 +37,12 @@ takes roughly 17 minutes, 4 times normal about 6. A kettle does not trigger it.
 **Forecast.** Ridge regression on the time of day (three harmonics), weekend, the same hour yesterday and the usual use for that hour. It needs 72 full hours.
 The newest quarter of the data is held out. If the model does not beat the plain hourly average there, the average is used instead, and the dashboard shows which one and its error.
 
+## Reports (`server/report.py`)
+
+At 07:00 (you can change this) the server emails a report for the day before; on Mondays also for the week and on the first also for the month. Each has a PDF
+with charts, top-ups and alerts. Every person gets each report once, also when sending has to be retried. If readings cover only part of the period, the report says so.
+The same PDFs can be downloaded from the dashboard.
+
 ## Not built yet
 
-A second opinion from a vision language model, PDF reports, and training on photos of other meters.
+A second opinion from a vision language model, and training on photos of other meters.

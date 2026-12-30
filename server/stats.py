@@ -34,6 +34,11 @@ def hourly(spans, tz):
     return dict(h)
 
 
+def between(spans, a, b):
+    """kWh used between two moments, splitting spans that cross an edge."""
+    return sum(k * max(0, min(b, e) - max(a, st)) / max(e - st, 1e-6) for st, e, k in spans)
+
+
 def compute(db, tzname, now=None):
     tz, now, s = ZoneInfo(tzname), now or time.time(), db.settings()
     rows = db.all("SELECT ts,kwh,kind,delta FROM readings WHERE status='accepted' AND kind!='same' ORDER BY ts,id")
@@ -51,8 +56,7 @@ def compute(db, tzname, now=None):
         return (day0 + timedelta(days=n)).timestamp()
 
     def used(a, b=now):
-        """kWh used between two moments, splitting spans that cross an edge."""
-        return sum(k * max(0, min(b, e) - max(a, st)) / max(e - st, 1e-6) for st, e, k in spans)
+        return between(spans, a, b)
 
     days = []
     for n in range(-min(400, (day0.date() - datetime.fromtimestamp(first, tz).date()).days), 1):
@@ -112,6 +116,7 @@ def compute(db, tzname, now=None):
         "surge": model.surge(recent_kw, usual, tz), "trend": model.trend(recent_kw), "forecast": fc,
         "balance": last["kwh"], "read_at": last["ts"], "confidence": last["confidence"], "since": first,
         "power_kw": power and round(power, 2), "avg_kw": rate and round(rate, 3),
+        "this_hour": round(used(hour0), 2), "last_hour": round(used(hour0 - 3600, hour0), 2) if first <= hour0 - 3600 else None,
         "today": round(used(day(0)), 2), "yesterday": round(used(day(-1), day(0)), 2) if first < day(0) else None,
         "yesterday_same_time": round(used(day(-1), now - 86400), 2) if first <= day(-1) else None,
         "last24": round(used(now - 86400), 2), "last7": round(used(now - 7 * 86400), 2), "month": round(used(month), 2),
@@ -122,8 +127,8 @@ def compute(db, tzname, now=None):
         "base_kw": round(statistics.median(night), 3) if len(night) >= 5 else None,
         "peak_hour": {"ts": peak[0], "kwh": round(peak[1][0], 2)} if peak else None,
         "eta": {"warn": eta(s["warn_kwh"]), "emergency": eta(s["emergency_kwh"]), "critical": eta(s["critical_kwh"]), "empty": eta(0)},
-        "hours": [{"ts": h, "kwh": round(k, 3), "est": e} for h, (k, e) in sorted({**full, **{h: v for h, v in hours.items()}}.items())][-24 * 60:],
-        "days": days[-60:],
+        "hours": [{"ts": h, "kwh": round(k, 3), "est": e} for h, (k, e) in sorted({**full, **{h: v for h, v in hours.items()}}.items())][-24 * 70:],
+        "days": days[-70:],
         "profile": [round(statistics.mean(by_hour[h]), 3) if by_hour.get(h) else None for h in range(24)],
         "weekdays": [round(statistics.mean(by_weekday[d]), 2) if by_weekday.get(d) else None for d in range(7)],
         "today_curve": curve(day(0), now), "yesterday_curve": curve(day(-1), day(0)) if first < day(0) else [],
