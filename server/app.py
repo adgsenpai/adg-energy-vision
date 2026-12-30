@@ -53,6 +53,25 @@ def check_password(password, stored):
     return hmac.compare_digest(hash_password(password, salt), stored)
 
 
+def email_html(e, when, url):
+    """Tables with padding on every cell: email apps often drop margins and inline-block, which makes lines overlap."""
+    colour = {"good": "#0a7d1b", "warning": "#9a6700", "emergency": "#b8501c", "critical": "#c02627"}.get(e["severity"], "#444444")
+    font = "font-family:Arial,Helvetica,sans-serif;"
+    title, body, url = html.escape(e["title"]), html.escape(e["body"]), html.escape(url, quote=True)
+    button = f"""<tr><td style="padding:0 24px 24px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#ffc83d" style="padding:14px 24px;border-radius:8px;{font}font-size:16px;line-height:20px"><a href="{url}" style="color:#1b1500;text-decoration:none;font-weight:bold">Open the dashboard</a></td></tr></table></td></tr>""" if url else ""
+    return f"""<!doctype html><html lang="en"><body style="margin:0;padding:0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:16px 8px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:520px;border:1px solid #dddddd;border-radius:12px;text-align:left">
+<tr><td bgcolor="{colour}" height="6" style="font-size:0;line-height:6px;border-radius:12px 12px 0 0">&nbsp;</td></tr>
+<tr><td style="padding:24px 24px 8px;{font}font-size:24px;line-height:32px;font-weight:bold;color:{colour}">{title}</td></tr>
+<tr><td style="padding:0 24px 8px;{font}font-size:16px;line-height:24px;color:#191919">{body}</td></tr>
+<tr><td style="padding:0 24px 24px;{font}font-size:14px;line-height:20px;color:#666666">{when}</td></tr>
+{button}
+<tr><td style="padding:16px 24px;border-top:1px solid #eeeeee;{font}font-size:13px;line-height:20px;color:#767676">Made with love by ADGSTUDIOS</td></tr>
+</table></td></tr></table></body></html>"""
+
+
 class Service:
     def __init__(self, data: Path, env):
         self.data, self.env = data, env
@@ -170,11 +189,7 @@ class Service:
         m["Date"], m["Message-ID"] = formatdate(localtime=False), make_msgid(domain=self.env.get("SMTP_FROM", "x@localhost").split("@")[-1])
         url, when = self.env.get("PUBLIC_URL", ""), datetime.fromtimestamp(e["ts"], ZoneInfo(self.tz)).strftime("%a %d %b %Y, %H:%M")
         m.set_content(f"{e['title']}\n\n{e['body']}\n\n{when}\n{url}\n\nMade with love by ADGSTUDIOS\n")
-        colour = {"good": "#0a7d1b", "warning": "#9a6700", "emergency": "#b8501c", "critical": "#c02627"}.get(e["severity"], "#444")
-        m.add_alternative(f"""<div style="font:16px/1.5 system-ui,Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#191919">
-<h1 style="font-size:24px;margin:0 0 8px;color:{colour}">{html.escape(e['title'])}</h1><p>{html.escape(e['body'])}</p><p style="color:#666">{when}</p>
-<p><a href="{html.escape(url)}" style="background:#ffc83d;color:#1b1500;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">Open the dashboard</a></p>
-<p style="color:#888;font-size:13px">Made with love by ADGSTUDIOS</p></div>""", subtype="html")
+        m.add_alternative(email_html(e, when, url), subtype="html")
         if photo:
             m.add_attachment(photo.read_bytes(), maintype="image", subtype="jpeg", filename="meter.jpg")
         with smtplib.SMTP(host, int(self.env.get("SMTP_PORT", "587")), timeout=20) as c:

@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from server.app import create_app, hash_password
+from server.app import create_app, email_html, hash_password
 from server.demo import fake_photo, write_calibration
 from server.live import take_frames
 
@@ -128,3 +128,8 @@ def test_app_download(app, client):
     (app.state.svc.data / "energy-vision.apk").write_bytes(b"PK")
     r = client.get("/download/energy-vision.apk")
     assert r.content == b"PK" and r.headers["content-type"] == "application/vnd.android.package-archive"
+
+
+def test_email_is_safe_and_has_no_fragile_spacing():
+    h = email_html({"severity": "warning", "title": "<b>x", "body": "a & b"}, "now", "https://energy.example.com")
+    assert "&lt;b&gt;x" in h and "a &amp; b" in h and "<p" not in h and "inline-block" not in h
