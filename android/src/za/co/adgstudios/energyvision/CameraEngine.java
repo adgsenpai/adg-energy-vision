@@ -200,10 +200,8 @@ final class CameraEngine implements Camera.PreviewCallback, Camera.ErrorCallback
                         result[0] = d;
                         capturing = false;
                         try {
-                            if (c == camera) {
-                                for (int i = 0; i < 3; i++) c.addCallbackBuffer(new byte[width * height * 3 / 2]);
-                                startPreview();
-                            }
+                            // The preview buffers are still queued; adding more here would leak them.
+                            if (c == camera) startPreview();
                         } catch (RuntimeException e) { recover("preview after photo: " + e.getMessage()); }
                         done.countDown();
                     });

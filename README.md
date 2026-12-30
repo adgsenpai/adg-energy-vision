@@ -2,7 +2,7 @@
 
 Turns an old Samsung Galaxy J1 Mini into a camera that reads a prepaid electricity meter.
 
-**Status:** the Android camera app works on the real phone over USB. Wi-Fi, the server, dashboard and meter reading are not done yet.
+**Status:** the Android camera app works on the real phone over USB and Wi-Fi. Long stability tests, the server, dashboard and meter reading are not done yet.
 
 - [Hardware and operating system decision](docs/hardware.md)
 - [Test results](docs/test-results.md)
