@@ -121,7 +121,7 @@ class Service:
             changed = not prev or abs(prev["kwh"] - r["kwh"]) >= 0.05
             if changed:
                 (self.photos / name).write_bytes(r["crop"])
-            (self.data / "crop.jpg").write_bytes(r["crop"])
+            (self.data / "clean.jpg").write_bytes(r["clean"])
             kind = self.tracker.add(r["kwh"], r["confidence"], name if changed else None, now)
             log.info("read %s kWh, confidence %.2f, %s", r["text"], r["confidence"], kind)
             self.unsure = self.unsure + 1 if kind == "rejected" else 0
@@ -278,7 +278,7 @@ def create_app(data=None, env=None, run_loop=True):
         photo = fake_photo(f"{seed(svc.db):.1f}")
         write_calibration(svc.data / "calibration")
         (svc.data / "latest.jpg").write_bytes(photo)
-        (svc.data / "crop.jpg").write_bytes(MeterReader(svc.data / "calibration/reference.jpg", svc.data / "calibration/calibration.json").read(photo)["crop"])
+        (svc.data / "clean.jpg").write_bytes(MeterReader(svc.data / "calibration/reference.jpg", svc.data / "calibration/calibration.json").read(photo)["clean"])
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -406,7 +406,7 @@ def create_app(data=None, env=None, run_loop=True):
 
     @app.get("/api/photo", dependencies=[Depends(user)])
     def photo(crop: bool = False):
-        f = svc.data / ("crop.jpg" if crop else "latest.jpg")
+        f = svc.data / ("clean.jpg" if crop else "latest.jpg")
         if not f.is_file():
             raise HTTPException(404, "no photo yet")
         return FileResponse(f, media_type="image/jpeg")

@@ -152,6 +152,10 @@ class MeterReader:
         n = len(digits)
         used = [q for t, q in zip([t for t, (_, v) in zip(text, parts) if v >= 0.98], conf) if t][-n:]
         ok, buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        # For people: the same ink the reader uses, dark on an even display colour.
+        dark = np.clip((ink / full - 0.12) / 0.6, 0, 1)[m - 22:h - m + 22, :, None]
+        clean = np.float32([152, 178, 166]) * (1 - dark) + np.float32([24, 30, 26]) * dark
+        ok2, buf2 = cv2.imencode(".jpg", clean.astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 90])
         return {"kwh": int(digits) / 10 ** dec, "text": digits[:-dec] + "." + digits[-dec:], "confidence": round(min(used), 3),
                 "cells": [round(q, 2) for q in used], "matches": inliers, "left_hidden": hidden, "dot": round(dot, 2),
-                "crop": buf.tobytes() if ok else b""}
+                "crop": buf.tobytes() if ok else b"", "clean": buf2.tobytes() if ok2 else b""}

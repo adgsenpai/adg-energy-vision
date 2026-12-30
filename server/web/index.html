@@ -6,7 +6,7 @@
 <main class="grid">
 <section class="card s7"><div class="head"><div><h2>Electricity left</h2><div class="sub" id="read-at"></div></div></div>
 <div class="lcd"><svg id="lcd" role="img"></svg><span>kWh</span></div><p class="until" id="until"></p><div class="steps" id="steps"></div><div id="proj"></div></section>
-<section class="card s5"><div class="head"><div><h2>What the camera sees</h2><div class="sub" id="conf"></div></div></div><img class="view crop" id="crop" alt="Close-up of the meter's number"><img class="view" id="photo" alt="Latest photo of the meter" style="margin-top:10px;max-height:300px">
+<section class="card s5"><div class="head"><div><h2>What the camera sees</h2><div class="sub" id="conf"></div></div></div><img class="view crop" id="crop" alt="The meter's number, cleaned up by the reader"><img class="view" id="photo" alt="Latest photo of the meter" style="margin-top:10px;max-height:300px">
 <div class="row"><button class="btn" id="snap">Take photo now</button><button class="btn" id="live">Live video</button></div></section>
 <section class="card s12 tiles" id="tiles"></section>
 <section class="card s12"><div class="head"><div><h2>Usage per hour</h2><div class="sub">kWh used in each hour. Faded bars are estimates.</div></div><div class="seg" id="range"><button data-h="24" aria-pressed="true">24 h</button><button data-h="48" aria-pressed="false">48 h</button><button data-h="168" aria-pressed="false">7 days</button></div></div><div class="chart tall"><canvas id="c-hours"></canvas></div><details><summary>Show as table</summary><div class="scroll" id="t-hours"></div></details></section>

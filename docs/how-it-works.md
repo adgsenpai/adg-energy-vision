@@ -9,6 +9,9 @@
    the seven segment brightnesses. If the two disagree, confidence drops and the reading is rejected.
 4. **Require the decimal point.** Without it, the meter is showing something other than the balance.
 
+Also tried on 16 real photos: CLAHE (local contrast), Wiener deblurring with a disc-shaped blur at 12 settings, and averaging photos. All of them, and the
+method above, read all digits correctly, and none was clearly more certain, so the simple method stayed. Lens blur removes detail that software cannot bring back.
+
 ## Trusting the number (`server/tracker.py`)
 
 A small fall is accepted at once if it is possible at the maximum power (15 kW by default). Anything else (a rise, a big fall, the first reading)
