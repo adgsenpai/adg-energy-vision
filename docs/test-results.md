@@ -51,4 +51,26 @@ The first 15 minutes also count as the 15-minute test.
 - The phone stayed on a distant access point (-85 dBm) while a near one was available (-36 dBm). Turning Wi-Fi off and on moved it to the near one (-42 dBm). The app does not fix this by itself yet.
 - `svc wifi disable` is killed on this phone, so the test uses an adb-only option in `ProvisionReceiver`.
 
+## Reading the real meter (30 December 2026)
+
+The phone was placed in front of a Landis+Gyr prepaid meter. It was too close for its fixed focus, so the photos are blurred. The reference photo used for calibration is one of the photos below.
+
+| Test | Result |
+|---|---|
+| Photos read | 16 of 16, over 15 minutes |
+| Checked by eye | 14 of 14 correct; the display showed the digits 0, 1, 4, 5 and 9 |
+| Lowest confidence | 0.76 (0.6 is needed) |
+| Time to read one photo | About 0.1 s on a laptop |
+| Real digits against empty cells | Correlation 0.74 or more against 0.29 or less |
+| Wi-Fi at the meter | -92 dBm, very weak; photos took 1 to 14 s |
+
+This is a small sample from one meter and one evening. The digits 3, 6, 7 and 8 have only been tested on synthetic pictures. No real top-up has been seen yet.
+
+## Server and Android app
+
+- 37 automatic tests pass, including synthetic pictures that are moved, rotated, scaled, darker, noisier and more blurred.
+- Alert emails were accepted by the receiving mail servers for all recipients.
+- On an Android 14 emulator the app signed in, and showed a critical and a high-use notification while in the background. Not yet tested on a real phone.
+- The forecast and high-use models have only been tested on made-up data. They start when there is enough real history.
+
 Not finished yet: 24-hour run (started 30 December 2026), real router restart and overheating shutdown.

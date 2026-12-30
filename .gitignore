@@ -7,3 +7,7 @@ out/
 *.apk
 *.db
 __pycache__/
+.venv/
+data/
+.pytest_cache/
+.ruff_cache/

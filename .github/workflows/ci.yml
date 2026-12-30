@@ -1,0 +1,34 @@
+name: CI
+on: {push: {branches: [main]}, pull_request: {}}
+permissions: {contents: read}
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pytest ruff pip-audit
+      - run: ruff check server tests --ignore TRY004
+      - run: pytest -q   # synthetic meter pictures; real-meter results are in docs/test-results.md
+      - run: pip-audit -r requirements.txt
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ev . && docker run -d --name ev -e DEMO=1 -e DATA_DIR=/tmp/d -p 8000:8000 ev
+      - run: for i in $(seq 20); do curl -sf localhost:8000/api/summary | grep -q '"demo":true' && exit 0; sleep 1; done; docker logs ev; exit 1
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          keytool -genkeypair -keystore /tmp/ci.keystore -storepass ci-only -alias ci -keyalg RSA -dname CN=ci
+          export KEYSTORE=/tmp/ci.keystore KEYSTORE_PASS=ci-only SERVER_URL=https://energy.example.com
+          android/build.sh && viewer/build.sh
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: docker run --rm -v "$PWD:/r" ghcr.io/gitleaks/gitleaks:v8.24.3 git /r --redact -v

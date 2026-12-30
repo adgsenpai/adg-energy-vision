@@ -1,0 +1,7 @@
+.venv
+data
+private
+.git
+.env
+android*
+private
