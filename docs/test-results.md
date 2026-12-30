@@ -24,4 +24,19 @@ Tests use USB port forwarding unless they say Wi-Fi.
 
 After the fix: 43 of 43 photos decoded in a burst of about one per second over Wi-Fi, and memory stayed between 6 and 8 MB.
 
-Not finished yet: 1-hour and 24-hour runs, router restart, process crash, overheating shutdown, and why video runs at about 2 to 3 frames per second instead of 5.
+## One hour over Wi-Fi: passed (30 December 2026)
+
+One full-size photo every 15 seconds, each fully decoded.
+
+| Measure | Result |
+|---|---|
+| Photos | 240 of 240 |
+| Time per photo | Median 0.93 s, slowest 2.72 s |
+| Camera restarts | 0 |
+| App memory | 8.3 to 10.2 MB, no upward trend |
+| Battery temperature | 38.1 C at most |
+| Battery, on USB power | 47% to 68% |
+
+The first 15 minutes also count as the 15-minute test.
+
+Not finished yet: 24-hour run, router restart, process crash, overheating shutdown, and why video runs at about 2 to 3 frames per second instead of 5.
