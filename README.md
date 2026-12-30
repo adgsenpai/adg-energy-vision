@@ -3,6 +3,8 @@
 An old Samsung Galaxy J1 Mini watches a prepaid electricity meter. A small server reads the number with computer vision,
 shows usage per hour, and warns you before the power runs out. No meter API and no wiring.
 
+Read [how it was built](https://adgstudios.co.za/blog/read-prepaid-electricity-meter-old-phone-opencv) on the ADGSTUDIOS blog.
+
 ![Dashboard with made-up data](docs/img/dashboard.png)
 
 *Screenshots use made-up data.*
