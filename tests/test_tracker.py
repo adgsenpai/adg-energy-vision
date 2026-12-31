@@ -89,3 +89,18 @@ def test_hourly_use_adds_up(tr):
     assert next(round(h["kwh"], 1) for h in s["hours"] if h["ts"] in (T + 3600, T + 7200)) == 1.0
     assert s["avg_kw"] == pytest.approx(1.0, abs=0.05) and s["power_kw"] == pytest.approx(1.0, abs=0.1)
     assert s["eta"]["empty"] == pytest.approx(ts + 247 * 3600, rel=0.001)
+
+
+def test_weak_readings_count_when_three_photos_agree(tr):
+    assert [tr.add(249.9, 0.3, ts=T + 30 * i) for i in range(4)] == ["rejected", "rejected", "use", "same"]
+    assert tr.last()["kwh"] == 249.9
+
+
+@pytest.mark.parametrize("kwh,conf", [(249.9, 0.1), (550.0, 0.4), (49.9, 0.4)])
+def test_weak_readings_never_confirm_guesses_or_jumps(tr, kwh, conf):
+    assert {tr.add(kwh, conf, ts=T + 30 * i) for i in range(6)} == {"rejected"}
+    assert tr.last()["kwh"] == 250.0
+
+
+def test_weak_readings_that_disagree_are_rejected(tr):
+    assert {tr.add(k, 0.4, ts=T + 600 + 30 * i) for i, k in enumerate([249.3, 249.7, 249.3, 249.7, 249.3])} == {"rejected"}

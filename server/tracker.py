@@ -2,6 +2,7 @@
 import time
 
 CONFIRM = 3           # photos in a row that must agree before a surprising change is believed
+WEAK = 0.2            # below min_confidence but above this, a reading still counts if CONFIRM photos agree
 AWAY_MIN = 45         # then remind someone to put the camera back
 LEVELS = ("ok", "warning", "emergency", "critical")
 SURGE_GAP_H = 1       # do not repeat a high-use alert sooner than this
@@ -22,13 +23,25 @@ class Tracker:
     def reject(self, note, ts=None):
         self._save(ts or time.time(), None, None, "rejected", note=note)
 
+    def _agreed(self, kwh, conf, ts, prev, s):
+        """One hard digit can keep every photo below min_confidence. Believe the same number in CONFIRM photos in a row,
+        but only for normal use: a rise or a sudden fall still needs clear photos."""
+        if conf < WEAK or not prev:
+            return False
+        fall = prev["kwh"] - kwh
+        if not -0.05 < fall <= s["max_kw"] * max(ts - prev["ts"], 0) / 3600 + 0.15:
+            return False
+        run = self.db.all("SELECT kwh,confidence FROM readings ORDER BY ts DESC, id DESC LIMIT ?", CONFIRM - 1)
+        return len(run) == CONFIRM - 1 and all(
+            r["kwh"] is not None and abs(r["kwh"] - kwh) < 0.05 and r["confidence"] >= WEAK for r in run)
+
     def add(self, kwh, conf, crop=None, ts=None):
         """Returns the kind of change accepted, or 'waiting' / 'rejected'."""
         ts, s = ts or time.time(), self.db.settings()
-        if conf < s["min_confidence"]:
+        prev = self.last()
+        if conf < s["min_confidence"] and not self._agreed(kwh, conf, ts, prev, s):
             self._save(ts, kwh, conf, "rejected", crop=crop, note="not sure enough")
             return "rejected"
-        prev = self.last()
         if prev:
             delta = kwh - prev["kwh"]
             hours = max(ts - prev["ts"], 0) / 3600
